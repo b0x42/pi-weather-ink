@@ -25,7 +25,7 @@ if os.environ.get("USE_EMULATOR", "false").lower() != "true":
     sys.modules['epaper'] = mock_epaper
 
 from pi_weather_ink.pi_weather_ink import (  # noqa: E402
-    wrap_text, get_line_height, fit_summary_to_lines, display_weather
+    wrap_text, get_line_height, fit_summary_to_lines, display_weather, WeatherStation
 )
 from pi_weather_ink.display_config import get_layout_config  # noqa: E402
 
@@ -215,3 +215,26 @@ def test_display_weather_black_layer_when_temp_below_max(_mock_log):
     # Red layer should be all white (no ink) since temp < max
     red_pixels = list(image_red.get_flattened_data())
     assert 0 not in red_pixels, "Red layer should have no ink when temp < max temp"
+
+
+@patch('pi_weather_ink.pi_weather_ink.log_message')
+@patch('pi_weather_ink.pi_weather_ink.display_weather')
+@patch('pi_weather_ink.pi_weather_ink.get_weather', return_value=(1, 2, "Cloudy", "cloudy"))
+@patch('pi_weather_ink.pi_weather_ink.time.sleep', side_effect=KeyboardInterrupt)
+def test_run_does_not_touch_display_after_wait(_mock_sleep, _mock_weather, _mock_display, _mock_log):
+    """display_weather() already put the display to sleep, so the run loop must not use it again."""
+    station = WeatherStation.__new__(WeatherStation)
+    station.last_temperature = None
+    station.last_temperature_max = None
+    station.last_summary = None
+    station.epd = MagicMock()
+    station.has_red_layer = False
+    station.layout = get_layout_config('epd2in13bc')
+
+    try:
+        station.run()
+    except KeyboardInterrupt:
+        pass
+
+    station.epd.Clear.assert_not_called()
+    station.epd.init.assert_not_called()

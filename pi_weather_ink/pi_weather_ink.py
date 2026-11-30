@@ -111,13 +111,6 @@ class WeatherStation:
 
             log_message(f"Waiting {UPDATE_INTERVAL_SECONDS // 60} minutes until next update...")
             time.sleep(UPDATE_INTERVAL_SECONDS)
-            clear_display_and_sleep(self.epd)
-
-
-def clear_display_and_sleep(epd):
-    """Clears the display and puts it into sleep mode."""
-    epd.Clear()
-    epd.sleep()
 
 
 def get_weather():
